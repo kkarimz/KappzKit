@@ -9,7 +9,7 @@ public enum KappzCoffeeTip {
     @MainActor
     public static func purchase(productID: String? = defaultProductID, appName: String? = nil) async -> (title: String, message: String)? {
         guard let productID, !productID.isEmpty else {
-            return ("Unavailable", "Tip option is not available right now. Please try again later.")
+            return (String(localized: "Unavailable"), String(localized: "Tip option is not available right now. Please try again later."))
         }
         let resolvedName = appName
             ?? (Bundle.main.infoDictionary?["CFBundleDisplayName"] as? String)
@@ -18,25 +18,25 @@ public enum KappzCoffeeTip {
         do {
             let products = try await Product.products(for: [productID])
             guard let product = products.first else {
-                return ("Unavailable", "Tip option is not available right now. Please try again later.")
+                return (String(localized: "Unavailable"), String(localized: "Tip option is not available right now. Please try again later."))
             }
             let result = try await product.purchase()
             switch result {
             case .success(let verification):
                 if case .verified(let transaction) = verification {
                     await transaction.finish()
-                    return ("Thank You!", "Thanks for supporting \(resolvedName)!")
+                    return (String(localized: "Thank You!"), String(localized: "Thanks for supporting \(resolvedName)!"))
                 }
-                return ("Verification Failed", "Your purchase could not be verified.")
+                return (String(localized: "Verification Failed"), String(localized: "Your purchase could not be verified."))
             case .pending:
-                return ("Purchase Pending", "Your purchase is waiting for approval.")
+                return (String(localized: "Purchase Pending"), String(localized: "Your purchase is waiting for approval."))
             case .userCancelled:
                 return nil
             @unknown default:
                 return nil
             }
         } catch {
-            return ("Purchase Failed", error.localizedDescription)
+            return (String(localized: "Purchase Failed"), error.localizedDescription)
         }
     }
 }

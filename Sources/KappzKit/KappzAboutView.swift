@@ -79,13 +79,13 @@ public struct KappzAboutView: View {
                             }
                             Divider()
                         }
-                        Button { requestReview() } label: { aboutRow("Rate the App", icon: "star") }
+                        Button { requestReview() } label: { aboutRow(String(localized: "Rate the App"), icon: "star") }
                         Divider()
-                        Link(destination: config.supportURL) { aboutRow("Support", icon: "questionmark.circle") }
+                        Link(destination: config.supportURL) { aboutRow(String(localized: "Support"), icon: "questionmark.circle") }
                         Divider()
-                        Link(destination: config.termsURL) { aboutRow("Terms & Conditions", icon: "doc.text") }
+                        Link(destination: config.termsURL) { aboutRow(String(localized: "Terms & Conditions"), icon: "doc.text") }
                         Divider()
-                        Link(destination: config.privacyURL) { aboutRow("Privacy Policy", icon: "hand.raised") }
+                        Link(destination: config.privacyURL) { aboutRow(String(localized: "Privacy Policy"), icon: "hand.raised") }
                         ForEach(config.additionalLinks) { link in
                             Divider()
                             Link(destination: link.url) { aboutRow(link.title, icon: link.systemImage) }
