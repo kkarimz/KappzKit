@@ -7,9 +7,18 @@ public enum KappzCoffeeTip {
     }
 
     @MainActor
-    public static func purchase(productID: String? = defaultProductID, appName: String? = nil) async -> (title: String, message: String)? {
+    public static func purchase(
+        productID: String? = defaultProductID,
+        appName: String? = nil,
+        localizationBundle: Bundle = .main,
+        performPurchase: (@MainActor (Product) async throws -> Product.PurchaseResult)? = nil
+    ) async -> (title: String, message: String)? {
+        func localized(_ key: String.LocalizationValue) -> String {
+            String(localized: key, bundle: localizationBundle)
+        }
+
         guard let productID, !productID.isEmpty else {
-            return (String(localized: "Unavailable"), String(localized: "Tip option is not available right now. Please try again later."))
+            return (localized("Unavailable"), localized("Tip option is not available right now. Please try again later."))
         }
         let resolvedName = appName
             ?? (Bundle.main.infoDictionary?["CFBundleDisplayName"] as? String)
@@ -18,32 +27,46 @@ public enum KappzCoffeeTip {
         do {
             let products = try await Product.products(for: [productID])
             guard let product = products.first else {
-                return (String(localized: "Unavailable"), String(localized: "Tip option is not available right now. Please try again later."))
+                return (localized("Unavailable"), localized("Tip option is not available right now. Please try again later."))
             }
-            let result = try await product.purchase()
+            let result: Product.PurchaseResult
+            if let performPurchase {
+                result = try await performPurchase(product)
+            } else {
+                #if os(visionOS)
+                return (localized("Unavailable"), localized("Tip option is not available right now. Please try again later."))
+                #else
+                result = try await product.purchase()
+                #endif
+            }
             switch result {
             case .success(let verification):
                 if case .verified(let transaction) = verification {
                     await transaction.finish()
-                    return (String(localized: "Thank You!"), String(localized: "Thanks for supporting \(resolvedName)!"))
+                    return (localized("Thank You!"), localized("Thanks for supporting \(resolvedName)!"))
                 }
-                return (String(localized: "Verification Failed"), String(localized: "Your purchase could not be verified."))
+                return (localized("Verification Failed"), localized("Your purchase could not be verified."))
             case .pending:
-                return (String(localized: "Purchase Pending"), String(localized: "Your purchase is waiting for approval."))
+                return (localized("Purchase Pending"), localized("Your purchase is waiting for approval."))
             case .userCancelled:
                 return nil
             @unknown default:
                 return nil
             }
         } catch {
-            return (String(localized: "Purchase Failed"), error.localizedDescription)
+            return (localized("Purchase Failed"), error.localizedDescription)
         }
     }
 }
 
 public struct KappzAboutSection: View {
     public let config: KappzConfiguration
+    #if !os(tvOS)
     @Environment(\.requestReview) private var requestReview
+    #endif
+    #if os(visionOS)
+    @Environment(\.purchase) private var purchase
+    #endif
     @State private var tipDisplayPrice: String?
     @State private var isPurchasingTip = false
     @State private var tipAlertTitle: String?
@@ -79,6 +102,7 @@ public struct KappzAboutSection: View {
                     .foregroundStyle(.secondary)
             }
 
+            #if !os(tvOS)
             Button {
                 requestReview()
             } label: {
@@ -88,6 +112,7 @@ public struct KappzAboutSection: View {
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            #endif
 
             if let tipProductID = config.tipProductID, !tipProductID.isEmpty {
                 Button {
@@ -164,7 +189,13 @@ public struct KappzAboutSection: View {
     private func purchaseTip(productID: String) async {
         isPurchasingTip = true
         defer { isPurchasingTip = false }
-        if let outcome = await KappzCoffeeTip.purchase(productID: productID, appName: config.appName) {
+        #if os(visionOS)
+        let outcome = await KappzCoffeeTip.purchase(productID: productID, appName: config.appName,
+                                                    performPurchase: { try await purchase($0) })
+        #else
+        let outcome = await KappzCoffeeTip.purchase(productID: productID, appName: config.appName)
+        #endif
+        if let outcome {
             tipAlertTitle = outcome.title
             tipAlertMessage = outcome.message
         }

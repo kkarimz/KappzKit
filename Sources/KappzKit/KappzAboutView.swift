@@ -8,6 +8,7 @@ public struct KappzAboutView: View {
     private let accent: Color
     private let onAccent: Color
     private let background: Color?
+    private let localizationBundle: Bundle
 
     public init(
         config: KappzConfiguration = KappzConfiguration(),
@@ -15,7 +16,8 @@ public struct KappzAboutView: View {
         appIcon: Image? = nil,
         accent: Color = .accentColor,
         onAccent: Color = .white,
-        background: Color? = nil
+        background: Color? = nil,
+        localizationBundle: Bundle = .main
     ) {
         self.config = config
         self.subtitle = subtitle
@@ -23,10 +25,16 @@ public struct KappzAboutView: View {
         self.accent = accent
         self.onAccent = onAccent
         self.background = background
+        self.localizationBundle = localizationBundle
     }
 
     @Environment(\.dismiss) private var dismiss
+    #if !os(tvOS)
     @Environment(\.requestReview) private var requestReview
+    #endif
+    #if os(visionOS)
+    @Environment(\.purchase) private var purchase
+    #endif
     @State private var tipPrice: String?
     @State private var purchasing = false
     @State private var tipResult: TipResult?
@@ -63,7 +71,7 @@ public struct KappzAboutView: View {
                                 .foregroundStyle(.secondary)
                                 .multilineTextAlignment(.center)
                         }
-                        Text("Version \(config.formattedVersion)")
+                        Text(localized("Version \(config.formattedVersion)"))
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }
@@ -79,13 +87,15 @@ public struct KappzAboutView: View {
                             }
                             Divider()
                         }
-                        Button { requestReview() } label: { aboutRow(String(localized: "Rate the App"), icon: "star") }
+                        #if !os(tvOS)
+                        Button { requestReview() } label: { aboutRow(localized("Rate the App"), icon: "star") }
                         Divider()
-                        Link(destination: config.supportURL) { aboutRow(String(localized: "Support"), icon: "questionmark.circle") }
+                        #endif
+                        Link(destination: config.supportURL) { aboutRow(localized("Support"), icon: "questionmark.circle") }
                         Divider()
-                        Link(destination: config.termsURL) { aboutRow(String(localized: "Terms & Conditions"), icon: "doc.text") }
+                        Link(destination: config.termsURL) { aboutRow(localized("Terms & Conditions"), icon: "doc.text") }
                         Divider()
-                        Link(destination: config.privacyURL) { aboutRow(String(localized: "Privacy Policy"), icon: "hand.raised") }
+                        Link(destination: config.privacyURL) { aboutRow(localized("Privacy Policy"), icon: "hand.raised") }
                         ForEach(config.additionalLinks) { link in
                             Divider()
                             Link(destination: link.url) { aboutRow(link.title, icon: link.systemImage) }
@@ -105,11 +115,13 @@ public struct KappzAboutView: View {
             Divider()
             HStack {
                 Spacer()
-                Button("Done") { dismiss() }
+                Button(localized("Done")) { dismiss() }
                     .buttonStyle(.borderedProminent)
                     .tint(accent)
                     .foregroundStyle(onAccent)
+                    #if !os(tvOS)
                     .keyboardShortcut(.defaultAction)
+                    #endif
             }
             .padding(14)
         }
@@ -117,8 +129,12 @@ public struct KappzAboutView: View {
             if let background { background }
         }
         .alert(item: $tipResult) { result in
-            Alert(title: Text(result.title), message: Text(result.message), dismissButton: .default(Text("OK")))
+            Alert(title: Text(result.title), message: Text(result.message), dismissButton: .default(Text(localized("OK"))))
         }
+    }
+
+    private func localized(_ key: String.LocalizationValue) -> String {
+        String(localized: key, bundle: localizationBundle)
     }
 
     private func coffeeButton(productID: String) -> some View {
@@ -143,7 +159,7 @@ public struct KappzAboutView: View {
             }
             .buttonStyle(.plain)
             .disabled(purchasing)
-            Text("Leave a one-time tip to support \(config.appName).")
+            Text(localized("Leave a one-time tip to support \(config.appName)."))
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }
@@ -172,7 +188,15 @@ public struct KappzAboutView: View {
         guard !purchasing else { return }
         purchasing = true
         defer { purchasing = false }
-        if let result = await KappzCoffeeTip.purchase(productID: productID, appName: config.appName) {
+        #if os(visionOS)
+        let result = await KappzCoffeeTip.purchase(productID: productID, appName: config.appName,
+                                                   localizationBundle: localizationBundle,
+                                                   performPurchase: { try await purchase($0) })
+        #else
+        let result = await KappzCoffeeTip.purchase(productID: productID, appName: config.appName,
+                                                   localizationBundle: localizationBundle)
+        #endif
+        if let result {
             tipResult = TipResult(title: result.title, message: result.message)
         }
     }

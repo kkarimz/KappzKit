@@ -5,7 +5,9 @@ let package = Package(
     name: "KappzKit",
     platforms: [
         .iOS(.v16),
-        .macOS(.v13)
+        .macOS(.v13),
+        .tvOS(.v16),
+        .visionOS(.v1)
     ],
     products: [
         .library(
