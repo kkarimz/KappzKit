@@ -50,8 +50,8 @@ public struct KappzConfiguration: Sendable {
         recordsCount: Int? = nil,
         additionalLinks: [KappzLinkItem] = [],
         tipProductID: String? = Bundle.main.bundleIdentifier.map { "\($0.replacingOccurrences(of: "-", with: "_")).coffee" },
-        tipTitle: String = "Buy Me a Coffee",
-        tipSystemImage: String = "cup.and.saucer.fill"
+        tipTitle: String = KappzCoffeeTip.defaultTitle,
+        tipSystemImage: String = "heart.fill"
     ) {
         let bundle = Bundle.main
         self.appName = appName

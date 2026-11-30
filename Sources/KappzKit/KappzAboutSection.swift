@@ -2,8 +2,24 @@ import SwiftUI
 import StoreKit
 
 public enum KappzCoffeeTip {
+    public static let defaultTitle = "Feed the tip jar"
+
     public static var defaultProductID: String? {
         Bundle.main.bundleIdentifier.map { "\($0.replacingOccurrences(of: "-", with: "_")).coffee" }
+    }
+
+    public static func priceLabel(_ displayPrice: String) -> String {
+        "\(displayPrice) ☕"
+    }
+
+    public static func title(displayPrice: String?) -> String {
+        guard let displayPrice else { return defaultTitle }
+        return "\(defaultTitle) · \(priceLabel(displayPrice))"
+    }
+
+    public static func displayPrice(productID: String? = defaultProductID) async -> String? {
+        guard let productID, !productID.isEmpty else { return nil }
+        return (try? await Product.products(for: [productID]))?.first?.displayPrice
     }
 
     @MainActor
@@ -126,7 +142,7 @@ public struct KappzAboutSection: View {
                             ProgressView()
                                 .controlSize(.small)
                         } else if let tipDisplayPrice {
-                            Text(tipDisplayPrice)
+                            Text(KappzCoffeeTip.priceLabel(tipDisplayPrice))
                                 .foregroundStyle(.secondary)
                         }
                     }
@@ -177,12 +193,7 @@ public struct KappzAboutSection: View {
 
     @MainActor
     private func loadTipPrice(productID: String) async {
-        do {
-            let products = try await Product.products(for: [productID])
-            tipDisplayPrice = products.first?.displayPrice
-        } catch {
-            tipDisplayPrice = nil
-        }
+        tipDisplayPrice = await KappzCoffeeTip.displayPrice(productID: productID)
     }
 
     @MainActor
