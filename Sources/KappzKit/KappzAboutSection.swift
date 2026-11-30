@@ -9,12 +9,12 @@ public enum KappzCoffeeTip {
     }
 
     public static func priceLabel(_ displayPrice: String) -> String {
-        "\(displayPrice) ☕"
+        "☕ \(displayPrice)"
     }
 
     public static func title(displayPrice: String?) -> String {
         guard let displayPrice else { return defaultTitle }
-        return "\(defaultTitle) · \(priceLabel(displayPrice))"
+        return "\(defaultTitle) \(priceLabel(displayPrice))"
     }
 
     public static func displayPrice(productID: String? = defaultProductID) async -> String? {
