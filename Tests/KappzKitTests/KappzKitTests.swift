@@ -9,10 +9,18 @@ final class KappzKitTests: XCTestCase {
         XCTAssertEqual(config.buildNumber, "42")
         XCTAssertEqual(config.formattedVersion, "1.2.0 (42)")
         XCTAssertEqual(config.recordsCount, 15)
+        XCTAssertNil(config.tipProductID)
         XCTAssertEqual(config.supportURL.absoluteString, "https://kappz.net/contact.html")
         XCTAssertEqual(config.termsURL.absoluteString, "https://kappz.net/terms.html")
         XCTAssertEqual(config.privacyURL.absoluteString, "https://kappz.net/privacy.html")
         XCTAssertTrue(config.copyrightText.contains("Kappz LLC"))
+    }
+
+    func testTipProductIDIsExplicit() {
+        let productID = "com.kappz.example.coffee"
+        let config = KappzConfiguration(tipProductID: productID)
+
+        XCTAssertEqual(config.tipProductID, productID)
     }
 
     func testCustomLinks() {

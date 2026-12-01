@@ -40,7 +40,12 @@ by default. Override them with `appName`, `appVersion`, and `buildNumber` on
 `KappzConfiguration`. Pass the app’s image asset as `appIcon` and optionally
 set the sheet’s `background`, `accent`, and `onAccent` colors.
 
-Set `tipProductID` to the exact consumable product identifier registered for
-that app in App Store Connect. By default, it derives from the host bundle
-identifier with a `.coffee` suffix. Pass `nil` to omit the coffee button.
-The button uses StoreKit for both the localized price and the purchase.
+The About views hide the tip row by default. For a free app with a registered
+tip and no other in-app purchases, pass the exact App Store Connect product ID
+as `tipProductID`. Use `KappzCoffeeTip.defaultProductID` when the registered ID
+follows the bundle identifier plus `.coffee` convention. StoreKit supplies the
+localized price and handles the purchase.
+
+Paid apps and apps that sell other in-app purchases should omit `tipProductID`.
+When upgrading, existing free apps with an approved tip need to pass their
+product ID explicitly to keep showing the row.
